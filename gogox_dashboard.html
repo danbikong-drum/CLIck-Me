@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>GOGOX Quick Operations Dashboard</title>
+<!-- [수정] 허용 범위가 넓은 cdnjs를 먼저 사용하고, 실패하면 jsDelivr로 재시도 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+if(typeof XLSX==="undefined"){
+  document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
+}
+</script>
+<style>
+:root{--bg:#f2f0eb;--card:#fff;--line:#e3ded5;--txt:#1c1917;--sub:#78716c;--accent:#166534;--accent2:#f59e0b;--chip:#faf8f4;}
+html[data-theme="dark"]{--bg:#14120f;--card:#1e1b17;--line:#332e28;--txt:#f5f5f4;--sub:#a8a29e;--accent:#22c55e;--accent2:#fbbf24;--chip:#26221d;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;}
+.wrap{max-width:1500px;margin:0 auto;padding:16px}
+header.top{position:sticky;top:0;z-index:30;background:var(--card);border-bottom:1px solid var(--line)}
+.top-in{max-width:1500px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:19px;font-weight:900;margin:0}
+.muted{color:var(--sub);font-size:12px;margin:2px 0 0}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:12px;padding:9px 14px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.dark{background:#1c1917;color:#fff;border-color:#1c1917}
+.btn.gold{background:var(--accent2);color:#1c1917;border-color:var(--accent2)}
+.btn.green{background:var(--accent);color:#fff;border-color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi.hero{background:var(--accent);border-color:var(--accent);color:#fff}
+.kpi.alert{border-color:#dc2626}
+.kpi p{margin:0;font-size:11px;font-weight:700;opacity:.85}
+.kpi b{display:block;margin-top:14px;font-size:26px;font-weight:900;line-height:1}
+.kpi small{display:block;margin-top:6px;font-size:11px;opacity:.7}
+.grid-main{display:grid;grid-template-columns:.92fr 1.08fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:16px}
+.card>h2{margin:0;padding:12px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;flex-wrap:wrap}
+.card h2 span.t{font-size:15px;font-weight:800;display:block}
+.card h2 span.s{font-size:11px;color:var(--sub);font-weight:500;display:block;margin-top:2px}
+.pad{padding:16px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.box{background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:14px}
+.box p{margin:0;font-size:11px;color:var(--sub)}
+.box b{display:block;margin-top:10px;font-size:22px;font-weight:900}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.info div{background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:12px}
+.info small{font-size:11px;color:var(--sub);display:block}
+.info b{font-size:13px}
+.info em{font-style:normal;font-size:11px;color:var(--sub);display:block}
+label.f{font-size:11px;font-weight:800;display:block}
+input,select,textarea{width:100%;margin-top:5px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);padding:0 11px;font-size:13px;font-family:inherit}
+textarea{height:150px;padding:11px;line-height:1.6;resize:vertical}
+input.err{border-color:#dc2626;background:#fef2f2}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.span2{grid-column:span 2}
+.preview{background:#1c1917;color:#e7e5e4;border-radius:16px;padding:16px}
+.preview pre{white-space:pre-wrap;font-size:12px;line-height:1.75;margin:0;font-family:inherit}
+.note{background:#fffbeb;color:#78350f;border-radius:12px;padding:10px;font-size:11px;font-weight:600}
+html[data-theme="dark"] .note{background:#3a2d10;color:#fcd34d}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:940px}
+th{background:var(--chip);text-align:left;padding:10px;font-size:11px;cursor:pointer;user-select:none;white-space:nowrap}
+th:hover{color:var(--accent)}
+td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top}
+tbody tr:hover{background:var(--chip)}
+tr.sla td{background:#fff1f2}
+html[data-theme="dark"] tr.sla td{background:#3b1214}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800}
+.b-ok{background:#dcfce7;color:#14532d}.b-warn{background:#fef3c7;color:#78350f}
+.b-bad{background:#fee2e2;color:#7f1d1d}.b-info{background:#dbeafe;color:#1e3a8a}
+.bar-row{display:grid;grid-template-columns:150px 1fr 46px;gap:10px;align-items:center;margin-bottom:7px;font-size:11px}
+.bar{height:14px;border-radius:999px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.charts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.toolbar input,.toolbar select{width:auto;min-width:150px;margin:0}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:14px}
+/* ===== MAP ===== */
+.mapbox{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#eef6f5;transition:.4s}
+.mapbox svg{display:block;width:100%;height:430px}
+.overlay{position:absolute;left:14px;top:14px;background:rgba(255,255,255,.94);border-radius:12px;padding:10px 12px;font-size:11px;box-shadow:0 4px 14px rgba(0,0,0,.08);color:#1c1917;transition:.4s}
+.overlay .sub{color:#78716c}
+.ctrl{position:absolute;right:14px;bottom:14px;background:rgba(255,255,255,.94);border-radius:12px;padding:9px 12px;display:flex;gap:9px;align-items:center;font-size:11px;color:#1c1917;transition:.4s}
+.ctrl input[type=range]{width:90px;height:auto;margin:0;padding:0;border:none;background:none}
+.ctrl .btn{background:rgba(255,255,255,.6)}
+.mapbox.nightbox .overlay,.mapbox.nightbox .ctrl{background:rgba(14,18,34,.88);color:#f1f5f9;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.mapbox.nightbox .overlay .sub{color:#94a3b8}
+.mapbox.nightbox .ctrl .btn{background:rgba(255,255,255,.08);color:#f1f5f9;border-color:rgba(255,255,255,.22)}
+.prog{position:absolute;left:0;bottom:0;height:5px;background:var(--accent2);transition:width .1s linear}
+.wheel{transform-box:fill-box;transform-origin:center;animation:spin .34s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.paused .wheel{animation-play-state:paused}
+.scarf{transform-box:fill-box;transform-origin:left center;animation:flap .5s ease-in-out infinite alternate}
+@keyframes flap{from{transform:rotate(-8deg)}to{transform:rotate(12deg)}}
+.logo{width:96px;height:56px}
+/* --- day / night layers --- */
+#scene .nightOnly{display:none}
+#scene.night .nightOnly{display:inline}
+#scene.night .dayOnly{display:none}
+#scene .bld{fill:#b7b0a4;transition:fill .5s}
+#scene.night .bld{fill:#1b2138}
+#scene .bld2{fill:#a49c8f;transition:fill .5s}
+#scene.night .bld2{fill:#141a2e}
+#scene .gold{fill:#c9a24a}
+#scene.night .gold{fill:#2a2b46}
+#scene .hill{fill:#9fb08a}
+#scene.night .hill{fill:#131a24}
+#scene .deck{fill:#d8d1c4}
+#scene.night .deck{fill:#1d2334}
+#scene .river-t{fill:#2f7f7c}
+#scene.night .river-t{fill:#3d5f86}
+#scene .ground{fill:#e8e2d6}
+#scene.night .ground{fill:#12162a}
+#scene .routeline{stroke:#166534}
+#scene.night .routeline{stroke:#4ade80}
+#scene .pin{fill:#166534}
+#scene.night .pin{fill:#4ade80}
+#scene .plabel{fill:#166534}
+#scene.night .plabel{fill:#86efac}
+/* ===== Data hub ===== */
+.hub{display:grid;grid-template-columns:1.05fr 1fr;gap:16px}
+.drop{border:2.5px dashed var(--line);border-radius:18px;padding:26px 18px;text-align:center;cursor:pointer;transition:.15s;background:var(--chip)}
+.drop:hover{border-color:var(--accent);background:var(--card)}
+.drop.over{border-color:var(--accent);background:#ecfdf5;transform:scale(1.01)}
+html[data-theme="dark"] .drop.over{background:#0f2a1b}
+.drop b{display:block;font-size:15px;margin-bottom:6px}
+.drop span{font-size:11.5px;color:var(--sub);display:block;line-height:1.7}
+.drop .ico{font-size:34px;display:block;margin-bottom:8px}
+.log{margin-top:12px;max-height:190px;overflow:auto;font-size:11.5px;line-height:1.85;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:11px}
+.log div{padding:2px 0;border-bottom:1px dashed var(--line)}
+.log div:last-child{border:none}
+.ok{color:#15803d;font-weight:700}.bad{color:#b91c1c;font-weight:700}.warn{color:#b45309;font-weight:700}
+.src{font-size:11px;padding:4px 10px;border-radius:999px;background:var(--chip);border:1px solid var(--line);font-weight:700}
+.steps{font-size:11.5px;color:var(--sub);line-height:1.9;margin:0;padding-left:18px}
+@media(max-width:1180px){.kpis{grid-template-columns:repeat(3,1fr)}.grid-main,.hub{grid-template-columns:1fr}.charts{grid-template-columns:1fr}}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}.form,.info{grid-template-columns:1fr}.span2{grid-column:span 1}}
+@media print{header.top,.btn,.ctrl,.toolbar,.drop{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div style="display:flex;align-items:center;gap:12px">
+      <svg class="logo" viewBox="0 0 120 70" aria-label="오토바이 탄 사자">
+        <circle cx="28" cy="55" r="11" fill="#8a8580" stroke="#1c1917" stroke-width="4" class="wheel"/>
+        <circle cx="92" cy="55" r="11" fill="#8a8580" stroke="#1c1917" stroke-width="4" class="wheel"/>
+        <path d="M30 50 L58 36 L88 50" stroke="#14532d" stroke-width="10" stroke-linecap="round" fill="none"/>
+        <path d="M84 34 L98 30" stroke="#1c1917" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="46" cy="14" r="7" fill="#d99a3d"/><circle cx="70" cy="14" r="7" fill="#d99a3d"/>
+        <circle cx="58" cy="24" r="18" fill="#c8862f"/><circle cx="58" cy="25" r="12" fill="#f0d7a3"/>
+        <circle cx="53" cy="22" r="2" fill="#1c1917"/><circle cx="63" cy="22" r="2" fill="#1c1917"/>
+        <path d="M53 30 Q58 35 63 30" stroke="#3b2a1c" stroke-width="2" fill="none"/>
+      </svg>
+      <div>
+        <h1>GOGOX Quick Operations Dashboard</h1>
+        <p class="muted">Chanel Korea · TDS Service Desk — Teams 실제 운영 이력 반영 · Updated 2026-11-26</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span class="src" id="srcBadge">데이터: 샘플</span>
+      <button class="btn" onclick="toggleTheme()">🌗</button>
+      <button class="btn" onclick="window.print()">🖨</button>
+      <button class="btn dark" id="syncBtn" onclick="sync()">⟳ Refresh</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2><span><span class="t">📥 Data Hub — 엑셀 다운로드 &amp; 업로드</span>
+      <span class="s">Teams 메시지 → 엑셀 정리 → 드래그앤드롭 업로드 → 대시보드 자동 갱신</span></span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn green" onclick="downloadTemplate()">⬇ 빈 양식 다운로드</button>
+        <button class="btn gold" onclick="exportXlsx()">⬇ 현재 데이터 엑셀로 저장</button>
+        <button class="btn" onclick="resetData()">↺ 샘플로 되돌리기</button>
+      </span></h2>
+    <div class="pad hub">
+      <div>
+        <div class="drop" id="drop">
+          <span class="ico">📄</span>
+          <b>여기에 엑셀 파일을 끌어다 놓으세요</b>
+          <span>.xlsx · .xls · .csv 지원 &nbsp;|&nbsp; 클릭해서 파일 선택도 가능<br/>
+          업로드 시 기존 데이터와 <b>중복 제거 후 병합</b>됩니다</span>
+          <input type="file" id="file" accept=".xlsx,.xls,.csv" style="display:none"/>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+          <label style="font-size:11px;font-weight:800;display:flex;align-items:center;gap:6px;margin:0">
+            <input type="radio" name="mode" value="merge" checked style="width:auto;height:auto;margin:0"/> 병합(중복제거)</label>
+          <label style="font-size:11px;font-weight:800;display:flex;align-items:center;gap:6px;margin:0">
+            <input type="radio" name="mode" value="replace" style="width:auto;height:auto;margin:0"/> 전체 교체</label>
+          <span style="font-size:11px;color:var(--sub)">· 업로드 결과는 브라우저에 자동 저장됩니다</span>
+        </div>
+        <div class="log" id="log"><div>대기 중 — 파일을 올리거나 오른쪽에 Teams 메시지를 붙여넣으세요.</div></div>
+      </div>
+      <div>
+        <label class="f">📋 Teams 메시지 통째로 붙여넣기 (여러 건 동시 가능)
+          <textarea id="paste" placeholder="1. 보내시는분(성함, 부서, 전화번호): 임주영, TDS, 010-2501-9258&#10;...&#10;5. 도착지주소: 서울특별시 중구 퇴계로 77 ...&#10;7. 신청화물종류및수량: 오토바이, 케이블 1개&#10;8. 신청화물무게: 1kg&#10;&#10;(다음 건을 이어서 붙여넣으면 자동 분리됩니다)"></textarea></label>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn green" onclick="parsePaste()">⚡ 메시지 → 행으로 변환</button>
+          <button class="btn" onclick="document.getElementById('paste').value=''">지우기</button>
+        </div>
+        <ol class="steps" style="margin-top:12px">
+          <li>Teams에서 접수 메시지 전체 복사 → 위 칸에 붙여넣기 → <b>변환</b></li>
+          <li>또는 <b>빈 양식 다운로드</b> → 엑셀에서 수기 정리 → 왼쪽에 드래그앤드롭</li>
+          <li>KPI·차트·이력이 즉시 재계산됩니다</li>
+          <li>작업 후 <b>현재 데이터 엑셀로 저장</b>으로 반드시 백업하세요</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid-main">
+    <div>
+      <div class="card">
+        <h2><span><span class="t">Current Request</span><span class="s">최신 접수 건 · 응답 소요</span></span></h2>
+        <div class="pad mini" id="current"></div>
+      </div>
+      <div class="card">
+        <h2><span><span class="t">Delivery Information</span><span class="s">Composer 입력값 실시간 연동</span></span></h2>
+        <div class="pad info" id="dinfo"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span><span class="t">Live Route · 한강 횡단</span><span class="s">서울 스카이라인 · 낮/밤 야경 전환</span></span></h2>
+      <div class="pad">
+        <div class="mapbox" id="mapbox">
+          <svg viewBox="0 0 900 430" id="scene" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#bfe1ff"/><stop offset="60%" stop-color="#e4f1fb"/><stop offset="100%" stop-color="#fdf3e0"/></linearGradient>
+              <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#050a1c"/><stop offset="55%" stop-color="#121c3d"/><stop offset="100%" stop-color="#33244a"/></linearGradient>
+              <linearGradient id="waterDay" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#93d6d2"/><stop offset="100%" stop-color="#4ea3ab"/></linearGradient>
+              <linearGradient id="waterNight" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0a1330"/><stop offset="100%" stop-color="#111e3f"/></linearGradient>
+              <radialGradient id="moonGlow"><stop offset="0%" stop-color="#fff8dc" stop-opacity=".55"/><stop offset="100%" stop-color="#fff8dc" stop-opacity="0"/></radialGradient>
+              <radialGradient id="sunGlow"><stop offset="0%" stop-color="#ffd66b" stop-opacity=".6"/><stop offset="100%" stop-color="#ffd66b" stop-opacity="0"/></radialGradient>
+              <linearGradient id="reflG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffd48a" stop-opacity=".55"/><stop offset="100%" stop-color="#ffd48a" stop-opacity="0"/></linearGradient>
+              <linearGradient id="hazeN" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5b7bd1" stop-opacity="0"/><stop offset="100%" stop-color="#8aa7ff" stop-opacity=".28"/></linearGradient>
+            </defs>
+
+            <!-- SKY -->
+            <rect class="dayOnly" width="900" height="430" fill="url(#skyDay)"/>
+            <rect class="nightOnly" width="900" height="430" fill="url(#skyNight)"/>
+            <g id="starG" class="nightOnly"></g>
+
+            <!-- SUN / MOON -->
+            <g class="dayOnly"><circle cx="778" cy="62" r="58" fill="url(#sunGlow)"/><circle cx="778" cy="62" r="26" fill="#ffd05a"/></g>
+            <g class="nightOnly">
+              <circle cx="120" cy="58" r="62" fill="url(#moonGlow)"/>
+              <circle cx="120" cy="58" r="21" fill="#f4f3e0"/>
+              <circle cx="112" cy="52" r="4" fill="#e2e0c8" opacity=".7"/>
+              <circle cx="126" cy="66" r="5.5" fill="#e2e0c8" opacity=".6"/>
+            </g>
+
+            <!-- CLOUDS -->
+            <g id="clouds" opacity=".9">
+              <g fill="#fff" opacity=".8"><ellipse cx="300" cy="60" rx="40" ry="15"/><ellipse cx="332" cy="53" rx="28" ry="13"/></g>
+              <g fill="#fff" opacity=".55"><ellipse cx="600" cy="44" rx="34" ry="13"/><ellipse cx="628" cy="38" rx="24" ry="11"/></g>
+              <animateTransform attributeName="transform" type="translate" values="0 0; 55 0; 0 0" dur="28s" repeatCount="indefinite"/>
+            </g>
+
+            <!-- 남산 언덕 + N서울타워 -->
+            <path class="hill" d="M8 250 Q70 214 128 190 Q190 214 250 250 Z"/>
+            <g id="nseoul">
+              <rect class="bld2" x="123" y="140" width="9" height="52"/>
+              <path class="bld" d="M116 140 L139 140 L136 122 L119 122 Z"/>
+              <rect class="bld" x="114" y="112" width="27" height="11" rx="3"/>
+              <rect class="bld2" x="125" y="86" width="5" height="27"/>
+              <path class="nightOnly" d="M114 112 h27 v11 h-27 z" fill="#7dd3fc" opacity=".85">
+                <animate attributeName="opacity" values=".35;.95;.35" dur="4s" repeatCount="indefinite"/></path>
+              <rect class="nightOnly" x="123" y="140" width="9" height="52" fill="#a78bfa" opacity=".5"/>
+              <circle class="nightOnly" cx="127.5" cy="83" r="2.6" fill="#ff4d4d">
+                <animate attributeName="opacity" values="1;.1;1" dur="1.6s" repeatCount="indefinite"/></circle>
+            </g>
+
+            <!-- 강북 · 강남 빌딩군 (JS 생성) -->
+            <g id="bldG"></g>
+            <g id="winG"></g>
+
+            <!-- 롯데월드타워 -->
+            <g id="lotte">
+              <path class="bld" d="M786 250 L820 250 L813 108 Q803 96 793 108 Z"/>
+              <rect class="bld2" x="801" y="74" width="4" height="26"/>
+              <path class="nightOnly" d="M789 250 L817 250 L811 112 Q803 102 795 112 Z" fill="url(#hazeN)"/>
+              <path class="nightOnly" d="M793 130 L813 130 L811 112 Q803 102 795 112 Z" fill="#93c5fd" opacity=".55">
+                <animate attributeName="opacity" values=".25;.8;.25" dur="5s" repeatCount="indefinite"/></path>
+              <circle class="nightOnly" cx="803" cy="72" r="2.4" fill="#ff4d4d">
+                <animate attributeName="opacity" values="1;.1;1" dur="1.9s" repeatCount="indefinite"/></circle>
+            </g>
+
+            <!-- WATER -->
+            <rect class="dayOnly" y="250" width="900" height="118" fill="url(#waterDay)"/>
+            <rect class="nightOnly" y="250" width="900" height="118" fill="url(#waterNight)"/>
+            <g id="reflG2" class="nightOnly"></g>
+            <path class="nightOnly" d="M96 250 h48 v118 h-48 z" fill="url(#reflG)" opacity=".5"/>
+            <path class="dayOnly" d="M0 254 Q60 244 120 254 T240 254 T360 254 T480 254 T600 254 T720 254 T840 254 T960 254 V292 H0Z" fill="#aae2df" opacity=".5">
+              <animateTransform attributeName="transform" type="translate" values="0 0;-120 0;0 0" dur="7s" repeatCount="indefinite"/></path>
+            <path d="M0 292 Q70 282 140 292 T280 292 T420 292 T560 292 T700 292 T840 292 T980 292 V330 H0Z" fill="#7ec6c8" opacity=".28">
+              <animateTransform attributeName="transform" type="translate" values="-140 0;0 0;-140 0" dur="9s" repeatCount="indefinite"/></path>
+            <text x="398" y="342" font-size="21" font-weight="800" class="river-t" letter-spacing="5" opacity=".8">HAN RIVER</text>
+
+            <!-- 달빛무지개분수 (반포대교) -->
+            <g class="nightOnly" id="fountain" opacity=".85"></g>
+
+            <!-- 강변 도로 -->
+            <rect class="ground" y="368" width="900" height="62"/>
+            <rect y="368" width="900" height="5" fill="#0000001a"/>
+
+            <!-- 다리 -->
+            <g class="bld2"><rect x="228" y="232" width="15" height="86"/><rect x="448" y="232" width="15" height="86"/><rect x="668" y="232" width="15" height="86"/></g>
+            <path d="M40 232 Q245 192 450 232 Q655 272 860 232" stroke="#8f887c" stroke-width="4" fill="none" opacity=".7" class="dayOnly"/>
+            <path d="M40 232 Q245 192 450 232 Q655 272 860 232" stroke="#3b4a7a" stroke-width="4" fill="none" opacity=".9" class="nightOnly"/>
+            <rect class="deck" x="0" y="230" width="900" height="15" rx="5"/>
+            <g id="bridgeLights" class="nightOnly"></g>
+            <!-- 차량 불빛 -->
+            <g class="nightOnly">
+              <rect x="0" y="234" width="26" height="2.5" rx="1.2" fill="#fff3c4" opacity=".9">
+                <animateTransform attributeName="transform" type="translate" values="-40 0;940 0" dur="6s" repeatCount="indefinite"/></rect>
+              <rect x="0" y="234" width="18" height="2.5" rx="1.2" fill="#fff3c4" opacity=".7">
+                <animateTransform attributeName="transform" type="translate" values="-200 0;940 0" dur="8s" repeatCount="indefinite"/></rect>
+              <rect x="0" y="240" width="22" height="2.5" rx="1.2" fill="#ff6b6b" opacity=".8">
+                <animateTransform attributeName="transform" type="translate" values="940 0;-40 0" dur="7s" repeatCount="indefinite"/></rect>
+            </g>
+
+            <!-- ROUTE -->
+            <path id="route" d="M40 218 C240 208 400 226 560 218 C700 211 800 220 866 216" fill="none" class="routeline" stroke-width="5" stroke-dasharray="12 9" opacity=".6"/>
+            <circle cx="40" cy="218" r="9" fill="#fff" class="pin" stroke-width="5" style="fill:#fff" stroke="currentColor"/>
+            <circle cx="40" cy="218" r="5" class="pin"/>
+            <circle cx="866" cy="216" r="9" class="pin"/>
+            <text x="14" y="200" font-size="11" font-weight="800" class="plabel">퍼시픽타워</text>
+            <text x="800" y="198" font-size="11" font-weight="800" class="plabel" id="destLabel">목적지</text>
+
+            <!-- RIDER -->
+            <g id="rider">
+              <ellipse cx="0" cy="24" rx="34" ry="5" fill="rgba(0,0,0,.18)"/>
+              <g opacity=".55">
+                <circle cx="-42" cy="8" r="5" fill="#cfcac2"><animate attributeName="r" values="3;9;3" dur="1.1s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0;.6" dur="1.1s" repeatCount="indefinite"/></circle>
+                <circle cx="-54" cy="4" r="4" fill="#d8d3cb"><animate attributeName="r" values="2;8;2" dur="1.5s" repeatCount="indefinite"/><animate attributeName="opacity" values=".5;0;.5" dur="1.5s" repeatCount="indefinite"/></circle>
+              </g>
+              <circle cx="-20" cy="14" r="10" fill="#7d7873" stroke="#1c1917" stroke-width="4" class="wheel"/>
+              <circle cx="22" cy="14" r="10" fill="#7d7873" stroke="#1c1917" stroke-width="4" class="wheel"/>
+              <path d="M-18 10 L2 -2 L20 10" stroke="#14532d" stroke-width="9" stroke-linecap="round" fill="none"/>
+              <path d="M18 -4 L32 -8" stroke="#1c1917" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="34" cy="-8" r="3.5" fill="#fde68a"/>
+              <path class="nightOnly" d="M36 -8 L74 -20 L74 4 Z" fill="#fff3c4" opacity=".33"/>
+              <rect x="-30" y="-6" width="14" height="11" rx="3" fill="#a16207" stroke="#78350f" stroke-width="1.5"/>
+              <rect class="scarf" x="-12" y="-24" width="20" height="5" rx="2.5" fill="#dc2626"/>
+              <circle cx="-4" cy="-32" r="5" fill="#d99a3d"/><circle cx="10" cy="-32" r="5" fill="#d99a3d"/>
+              <circle cx="3" cy="-26" r="13" fill="#c8862f"/><circle cx="3" cy="-25" r="8.5" fill="#f0d7a3"/>
+              <circle cx="0" cy="-27" r="1.5" fill="#1c1917"/><circle cx="6.5" cy="-27" r="1.5" fill="#1c1917"/>
+              <path d="M0 -21 Q3 -18 6.5 -21" stroke="#3b2a1c" stroke-width="1.6" fill="none"/>
+            </g>
+          </svg>
+          <div class="overlay"><b id="ovTitle">Virtual delivery route</b><div class="sub" id="ovSub">Pacific Tower → 한강 → 목적지</div></div>
+          <div class="ctrl">
+            <button class="btn" id="playBtn" onclick="togglePlay()">⏸</button>
+            <span>속도</span><input type="range" min="20" max="260" value="90" id="speed"/>
+            <button class="btn" id="nightBtn" onclick="toggleNight()">🌙 야경</button>
+          </div>
+          <div class="prog" id="prog" style="width:0"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="card">
+    <h2><span><span class="t">Quick Request Composer</span><span class="s">Teams 표준 접수 문구 자동 생성 · 검증 포함</span></span>
+      <span style="display:flex;gap:8px">
+        <button class="btn" onclick="downloadTxt()">⬇ .txt</button>
+        <button class="btn gold" id="copyBtn" onclick="copyMsg()">⧉ Copy</button>
+        <button class="btn green" onclick="addFromComposer()">＋ 이력에 추가</button>
+      </span></h2>
+    <div class="pad" style="display:grid;grid-template-columns:1fr 1fr;gap:16px" id="composerGrid">
+      <div class="form">
+        <label class="f span2">Destination<select id="dest" onchange="render()"></select></label>
+        <label class="f">Vehicle<select id="vehicle" onchange="render()"><option>오토바이</option><option>다마스</option><option>라보</option></select></label>
+        <label class="f">Pickup Time<input id="pickup" value="즉시" oninput="render()"/></label>
+        <div class="span2" id="customFields" style="display:none">
+          <div class="form" style="grid-template-columns:1fr 1fr;gap:12px">
+            <label class="f span2">Destination Address<input id="addr" oninput="render()"/></label>
+            <label class="f">Recipient<input id="rcpt" oninput="render()"/></label>
+            <label class="f">Phone<input id="phone" oninput="render()"/></label>
+          </div>
+        </div>
+        <label class="f">Cargo<input id="cargo" value="케이블" oninput="render()"/></label>
+        <label class="f">Qty<input id="qty" value="1" oninput="render()"/></label>
+        <label class="f">Weight<input id="weight" value="1kg" oninput="render()"/></label>
+        <label class="f">Purpose<select id="purpose" onchange="render()">
+          <option value="1">1번 (업무용 장비 배송)</option><option value="2">2번 (수리/회수)</option><option value="3">3번 (행사/이벤트)</option></select></label>
+        <div class="span2 note">Sending account · 임주영 · TDS · 010-2501-9258 &nbsp;|&nbsp; Quick contact · 정구영 · 02-3708-2099</div>
+        <div class="span2" id="recent" style="font-size:11px;color:var(--sub)"></div>
+      </div>
+      <div class="preview">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <b style="font-size:13px">Teams Message Preview</b><span id="valid" style="font-size:11px"></span>
+        </div>
+        <pre id="msg"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="card"><h2><span><span class="t">Top Destinations</span><span class="s">접수 빈도 상위 8</span></span></h2><div class="pad" id="chTop"></div></div>
+    <div class="card"><h2><span><span class="t">Monthly Volume</span><span class="s">월별 접수 추이</span></span></h2><div class="pad" id="chMonth"></div></div>
+    <div class="card"><h2><span><span class="t">Vehicle &amp; Weight</span><span class="s">차량·중량 구성</span></span></h2><div class="pad" id="chVeh"></div></div>
+  </div>
+
+  <div class="card">
+    <h2><span><span class="t">Request History</span><span class="s" id="histCount"></span></span>
+      <span style="display:flex;gap:8px">
+        <button class="btn" onclick="exportCsv()">⬇ CSV</button>
+        <button class="btn" onclick="exportXlsx()">⬇ XLSX</button>
+        <button class="btn" onclick="toggleHist()" id="histBtn">▲</button></span></h2>
+    <div class="pad" id="histBody">
+      <div class="toolbar">
+        <input id="q" placeholder="검색 (/)" oninput="renderHistory()"/>
+        <select id="fMonth" onchange="renderHistory()"></select>
+        <select id="fVeh" onchange="renderHistory()"><option value="">전체 차량</option><option>오토바이</option><option>다마스</option><option>라보</option></select>
+        <select id="fStat" onchange="renderHistory()"></select>
+        <label style="font-size:11px;font-weight:800;display:flex;align-items:center;gap:6px;margin:0">
+          <input type="checkbox" id="slaOnly" onchange="renderHistory()" style="width:auto;height:auto;margin:0"/> SLA 초과만</label>
+        <button class="btn" onclick="resetFilters()">초기화</button>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr>
+          <th onclick="sortBy('ts')">Date / Time ⇅</th><th onclick="sortBy('dest')">Destination ⇅</th>
+          <th>Cargo</th><th onclick="sortBy('kg')">Weight ⇅</th><th onclick="sortBy('veh')">Vehicle ⇅</th>
+          <th onclick="sortBy('respMin')">Response ⇅</th><th onclick="sortBy('status')">Status ⇅</th>
+          <th>Note</th><th>Reuse</th>
+        </tr></thead><tbody id="tbody"></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= SCENE BUILDER ================= */
+var NS="http://www.w3.org/2000/svg";
+function svgEl(n,a){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);return e;}
+/* 강북(좌) / 강남(우) 스카이라인 — t: 옥상 y, 지면 y=250 */
+var BUILDINGS=[
+ {x:6,w:30,t:176},{x:40,w:22,t:200},{x:66,w:18,t:214},          /* 여의도 방면 */
+ {x:150,w:20,t:206},{x:174,w:26,t:186},
+ {x:206,w:26,t:148,gold:1},                                      /* 63빌딩 */
+ {x:236,w:30,t:198},{x:270,w:22,t:180},{x:296,w:26,t:210},{x:326,w:18,t:222},
+ {x:352,w:24,t:196},                                             /* 용산 */
+ {x:520,w:20,t:214},{x:544,w:28,t:180},                          /* 강남 진입 */
+ {x:576,w:24,t:154},{x:604,w:20,t:186},                          /* 무역센터 */
+ {x:628,w:26,t:138},{x:658,w:18,t:170},                          /* 파크원 트윈 */
+ {x:680,w:44,t:212},                                             /* 코엑스 */
+ {x:728,w:22,t:184},{x:754,w:26,t:162},
+ {x:828,w:28,t:170},{x:860,w:34,t:194}                           /* 잠실 */
+];
+function buildScene(){
+  var bg=document.getElementById("bldG"),wg=document.getElementById("winG"),
+      sg=document.getElementById("starG"),rg=document.getElementById("reflG2"),
+      fo=document.getElementById("fountain"),bl=document.getElementById("bridgeLights");
+  BUILDINGS.forEach(function(b,i){
+    bg.appendChild(svgEl("rect",{x:b.x,y:b.t,width:b.w,height:250-b.t,rx:1,"class":"bld"+(b.gold?" gold":"")+(i%3===1?" bld2":"")}));
+    if(b.w>=22)bg.appendChild(svgEl("rect",{x:b.x+b.w/2-2,y:b.t-9,width:4,height:9,"class":"bld2"}));
+    for(var yy=b.t+7;yy<244;yy+=9){
+      for(var xx=b.x+3;xx<b.x+b.w-4;xx+=7){
+        if(Math.random()<0.24)continue;
+        var win=svgEl("rect",{x:xx,y:yy,width:3,height:4,fill:Math.random()<0.12?"#bfe3ff":"#ffdf8a",
+          opacity:(0.45+Math.random()*0.5).toFixed(2),"class":"win nightOnly"});
+        if(Math.random()<0.11)win.appendChild(svgEl("animate",{attributeName:"opacity",
+          values:"0.95;0.12;0.95",dur:(2+Math.random()*4).toFixed(1)+"s",repeatCount:"indefinite"}));
+        wg.appendChild(win);
+      }
+    }
+    var rf=svgEl("rect",{x:b.x+1,y:250,width:Math.max(4,b.w-2),height:(34+Math.random()*54).toFixed(0),
+      fill:"url(#reflG)",opacity:(0.20+Math.random()*0.25).toFixed(2)});
+    rf.appendChild(svgEl("animate",{attributeName:"opacity",values:"0.10;0.42;0.10",
+      dur:(3+Math.random()*4).toFixed(1)+"s",repeatCount:"indefinite"}));
+    rg.appendChild(rf);
+  });
+  for(var i=0;i<80;i++){
+    var s=svgEl("circle",{cx:(Math.random()*900).toFixed(0),cy:(Math.random()*185).toFixed(0),
+      r:(0.5+Math.random()*1.3).toFixed(1),fill:"#fff",opacity:(0.35+Math.random()*0.6).toFixed(2)});
+    s.appendChild(svgEl("animate",{attributeName:"opacity",values:"0.15;1;0.15",
+      dur:(1.6+Math.random()*3.6).toFixed(1)+"s",repeatCount:"indefinite"}));
+    sg.appendChild(s);
+  }
+  var cols=["#ff5f6d","#ffa751","#ffe259","#7ce495","#5ec8f8","#8f7bff","#e07bff"];
+  for(var f=0;f<7;f++){
+    var x=300+f*36;
+    var p=svgEl("path",{d:"M"+x+" 246 Q"+(x+20)+" 292 "+(x+42)+" 268",stroke:cols[f],
+      "stroke-width":2.6,fill:"none","stroke-linecap":"round",opacity:.75});
+    p.appendChild(svgEl("animate",{attributeName:"opacity",values:"0.15;0.85;0.15",
+      dur:"3.2s",begin:(f*0.28).toFixed(2)+"s",repeatCount:"indefinite"}));
+    fo.appendChild(p);
+  }
+  for(var x2=8;x2<900;x2+=26){
+    bl.appendChild(svgEl("circle",{cx:x2,cy:229,r:1.7,fill:"#ffe9a8",opacity:.9}));
+    bl.appendChild(svgEl("rect",{x:x2-4,y:246,width:8,height:26,fill:"url(#reflG)",opacity:.22}));
+  }
+}
+
+/* ================= MASTER DATA ================= */
+var SLA=15;
+var destinations=[
+["직접 입력","","",""],
+["현대백화점 목동점","서울특별시 양천구 목동동로 257 현대백화점 목동점 1층 샤넬화장품 (우: 07998)","매장전달","02-2163-1175"],
+["스마트파워시스템","서울특별시 성동구 아차산로 17 서울숲엘타워 1201호 스마트파워시스템","김광일 이사님","010-6289-9732"],
+["샤넬 레자뜰리에 서울","서울특별시 압구정로 75길 6 샤넬 레자뜰리에 서울","매장전달","02-3708-1888"],
+["FJ BTQ","서울특별시 서초구 신반포로 176 2층 샤넬 FJ BTQ (우: 06546)","매장전달","02-3708-4392"],
+["압구정로 165 샤넬 BTQ","서울특별시 강남구 압구정로 165 1층 샤넬 BTQ (우: 06001)","매장전달","02-3708-4321"],
+["남대문로 73 샤넬 BTQ","서울특별시 중구 남대문로 73 B1-1층 샤넬 BTQ (우: 04533)","매장전달","02-3708-4002"],
+["송파구 올림픽로 샤넬 BTQ","서울특별시 송파구 올림픽로 300 1층 샤넬 BTQ (우: 05551)","매장전달","02-3708-4025"],
+["경남관광빌딩 앵커스","서울 마포구 양화로 125 경남관광빌딩 10층 (주)앵커스","송상보","010-9923-5327"],
+["롯데백화점 영등포","서울시 영등포구 경인로 846 롯데백화점 영등포 3층 샤넬화장품 (우: 07306)","매장전달","02-2164-5166"],
+["남대문로 42 샤넬 BTQ","서울특별시 중구 남대문로 42 1층 샤넬 BTQ (우: 04530)","매장전달","02-3708-4059"],
+["신세계면세점 명동점","서울특별시 중구 퇴계로 77 신세계면세점 명동점 8층 샤넬 BTQ (우: 04530)","매장전달","02-3708-4394"]];
+
+var sample=[
+
+["2026-11-26 10:50","샤넬 레자뜰리에 서울","프린터 · 7kg · 다마스","Confirmed"],
+["2026-11-23 11:25","샤넬 레자뜰리에 서울","모니터·프린터 각1대 · 10kg · 다마스","Confirmed"],
+["2026-11-23 10:38","강동구 성내로6가길","노트북 · 2kg · 오토바이","Confirmed"],
+["2026-11-23 10:23","송파구 올림픽로 샤넬 BTQ","노트북 · 2kg · 오토바이","Confirmed"],
+["2026-11-20 16:01","송파구 올림픽로 샤넬 BTQ","노트북 · 2kg · 오토바이","Cancelled"],
+["2026-11-19 16:59","에이텍시스템 판교","IT 장비 · 5kg · 오토바이","Confirmed"],
+["2026-11-19 10:34","성수동 할아버지공장","아이폰 2대 · 2kg · 오토바이","Confirmed"],
+["2026-11-19 09:33","인천국제공항 T2","서피스프로 · 2kg · 다마스","Confirmed"],
+["2026-11-18 14:26","압구정로 165 샤넬 BTQ","서피스프로 · 2kg · 오토바이","Confirmed"],
+["2026-11-18 12:58","서울 플래그십","아이패드 · 1kg · 오토바이","Confirmed"],
+["2026-11-16 13:43","샤넬 레자뜰리에 서울","아이패드 7개 · 10kg · 오토바이","Confirmed"],
+["2026-11-16 09:38","성동구 텐즈힐","네트워크 장비 · 0.5kg","Confirmed"],
+["2026-11-13 16:42","송파구 올림픽로 샤넬 BTQ","노트북 · 4kg · 오토바이 · 급송","Confirmed"],
+["2026-11-13 16:40","남대문로 42 샤넬 BTQ","노트북 · 2kg · 오토바이","Confirmed"],
+["2026-11-13 09:32","에이텍시스템 판교","IT 장비 · 5kg · 오토바이","Confirmed"],
+
+["2026-08-28 14:45","갤러리아백화점 명품관 EAST","충전기 · 1kg","1 min"],
+["2026-08-28 · Time unavailable","신라호텔 면세점","프린터 · 20kg · 다마스","Confirmed"],
+["2026-08-27 15:59","샤넬 레자뜰리에 서울 6층","쇼핑백·케이블 · 1kg · 오토바이","1 min"],
+["2026-08-27 15:59","샤넬 레자뜰리에 서울","노트북 · 2kg","1 min"],
+["2026-08-27 13:01","샤넬 레자뜰리에 서울 6층","27인치 모니터 · 8kg · 다마스","2 min"],
+["2026-08-27 13:01","롯데백화점 김포공항점","쇼핑백 소 · 2kg","2 min"],
+["2026-08-27 13:01","샤넬 레자뜰리에 서울 3층","27인치 모니터 · 8kg · 다마스","Confirmed"],
+["2026-08-27 16:00","갤러리아백화점 명품관 EAST","휴대폰 · 1kg","Confirmed"],
+["2026-08-27 16:00","신세계면세점 명동점","휴대폰 · 1kg","Confirmed"],
+["2026-08-27 16:00","신세계백화점 강남점 FJ BTQ","휴대폰 · 1kg","Confirmed"],
+["2026-08-27 16:00","호텔롯데 면세점 10층","휴대폰 · 1kg","Confirmed"],
+["2026-08-27 16:00","신라호텔 면세점 2층","휴대폰 · 1kg","Confirmed"],
+["2026-08-26 15:17","롯데백화점 잠실점 C1","프린터 · 10kg · 다마스","Confirmed"],
+["2026-08-26 13:42","Jupiter Express","라우터 1대 · 10kg · 다마스","Pre-registered"],
+["2026-08-26 10:06","신세계면세점 명동점","휴대폰 · 1kg","3 min"],
+["2026-08-25 10:02","신세계면세점 명동점","케이블 · 1kg","4 min"],
+["2026-08-24 14:42","남대문로 42 샤넬 BTQ","프린터 · 15kg · 다마스","1 min"],
+["2026-08-20 17:17","롯데백화점 영등포","충전기 · 1kg","Immediate"],
+["2026-08-20 09:46","경남관광빌딩 앵커스","노트북 박스 · 2kg","17 min"],
+["2026-08-19 13:01","송파구 올림픽로 샤넬 BTQ","랩탑 · 2kg","Immediate"],
+["August 14 · Time unavailable","샤넬 레자뜰리에 서울","랩탑 · 2kg","Confirmed"],
+["August 14 · Time unavailable","FJ BTQ","랩탑 · 2kg","Confirmed"],
+["August 14 · Time unavailable","압구정로 165 샤넬 BTQ","랩탑 · 2kg","Confirmed"],
+["August 14 · Time unavailable","남대문로 73 샤넬 BTQ","랩탑 · 2kg","Confirmed"],
+["August 14 · Time unavailable","스마트파워시스템","전자제품 박스 4개 · 약 30kg · 다마스","Completed"],
+["August 13 · Time unavailable","현대백화점 목동점","노트북박스 · 2kg","Confirmed"],
+["August 13 · Time unavailable","서울 플래그십","PC · 2kg","Confirmed"],
+["August 13 · Time unavailable","신세계면세점 명동점","PC · 2kg","Confirmed"],
+["August 13 · Time unavailable","남대문로 42 헤리티지 WFJ","노트북 · 2kg","Confirmed"],
+["August 12 · Time unavailable","남대문로 73 샤넬 BTQ","태블릿 PC · 2kg","Confirmed"],
+["August 12 · Time unavailable","송파구 올림픽로 샤넬 BTQ","태블릿 PC · 2kg","Confirmed"],
+["August 11 · Time unavailable","에이텍시스템 판교","전자제품 박스 2개 · 20kg · 다마스","Late registration"],
+["August 11 · Time unavailable","송파구 올림픽로 샤넬 BTQ","노트북 쇼핑백 · 5kg","Confirmed"],
+["August 11 · Time unavailable","갤러리아백화점 명품관 EAST","휴대폰 · 1kg","Confirmed"],
+["August 10 · Time unavailable","남대문로 73 샤넬 BTQ","휴대폰 · 1kg","Confirmed"],
+["August 5 · Time unavailable","압구정로 165 샤넬 BTQ","소형 전자 태그 · 1kg","Confirmed"],
+["August 4 · Time unavailable","신세계백화점 의정부점","휴대폰 · 1kg","Confirmed"],
+["August 4 · Time unavailable","서울 플래그십","노트북 · 3kg","Confirmed"],
+["August 3 · Time unavailable","남대문로 73 샤넬 BTQ","RFID 리더 · 1kg","Confirmed"],
+["July 29 · Time unavailable","갤러리아백화점 명품관 EAST","노트북 · 2kg","Confirmed"],
+["July 29 · Time unavailable","서울 플래그십","법인폰 1대 · 1kg","Confirmed"],
+["July 28 · Time unavailable","FJ BTQ","전화기 · 2kg · 재접수","Re-registered"],
+["July 24 · Time unavailable","남대문로 42 헤리티지","노트북 · 2kg","Confirmed"],
+["July 22 · Time unavailable","남대문로 42 샤넬 BTQ","노트북 · 2kg","Confirmed"],
+["July 21 · Time unavailable","롯데백화점 김포공항점","쇼핑백 소 · 2kg","Confirmed"],
+["July 21 · Time unavailable","샤넬 레자뜰리에 서울","노트북 · 2kg","Confirmed"],
+["July 20 · Time unavailable","압구정로 165 샤넬 BTQ","소형 쇼핑백 · 1kg","Confirmed"],
+["July 20 · Time unavailable","롯데백화점 본점 샤넬화장품","쇼핑백·케이블 · 1kg","Confirmed"],
+["July 14 · Time unavailable","롯데백화점 본점 샤넬화장품","노트북 · 3kg","Confirmed"],
+["July 14 · Time unavailable","롯데백화점 본점 에비뉴엘","노트북 · 3kg","Confirmed"],
+["July 10 · Time unavailable","압구정로 165 샤넬 BTQ","노트북 · 3kg","Confirmed"],
+["July 10 · Time unavailable","송파구 올림픽로 샤넬 BTQ","휴대폰 · 1kg","Confirmed"],
+["July 7 · Time unavailable","호텔롯데 면세점","노트북 · 2kg","Address corrected"],
+["July 7 · Time unavailable","남대문로 73 에비뉴엘","노트북 · 2kg","Confirmed"],
+["June 30 · Time unavailable","롯데월드몰 C2 샤넬화장품","노트북 충전기 · 1kg","Confirmed"],
+["June 30 · Time unavailable","샤넬 레자뜰리에 서울","프린터 · 14kg · 다마스","Confirmed"],
+["June 24 · Time unavailable","남대문로 73 샤넬 BTQ","노트북·쇼핑백 · 2kg","Confirmed"],
+["June 18 · Time unavailable","경남관광빌딩 앵커스","노트북 박스 · 2kg","Confirmed"],
+["June 18 · Time unavailable","FJ BTQ","노트북 쇼핑백 · 2kg","Confirmed"],
+["June 11 · Time unavailable","남대문로 73 샤넬 BTQ","휴대폰 · 1kg","Confirmed"],
+["June 11 · Time unavailable","롯데백화점 일산점","휴대폰 · 1kg","Confirmed"],
+["June 11 · Time unavailable","샤넬 레자뜰리에 서울","선반 · 25kg · 다마스","Confirmed"],
+["June 8 · Time unavailable","샤넬 레자뜰리에 서울","태블릿 PC · 1kg","Confirmed"],
+["June 8 · Time unavailable","남대문로 42 샤넬 BTQ","노트북 · 2kg","Confirmed"],
+["May 27 · Time unavailable","현대백화점 목동점","쇼핑백 소 · 1kg","Pickup changed"],
+["May 27 · Time unavailable","남대문로 42 샤넬 BTQ","27인치 모니터 · 10kg","Confirmed"],
+["May 26 · Time unavailable","인천공항 T2 출국장","휴대폰 2개 · 1kg · 다마스","Confirmed"],
+["May 20 · Time unavailable","조선팰리스 센터필드","모니터 3박스 외 · 30kg · 다마스","Completed"],
+["May 20 · Time unavailable","FJ BTQ","노트북 · 2kg","Completed"],
+["May 14 · Time unavailable","경남관광빌딩 앵커스","노트북 3대 박스 · 5kg","Confirmed"],
+["April 15 · Time unavailable","갤러리아 명품관 EAST FJ BTQ","노트북 4대 · 8kg · 다마스","Confirmed"],
+["April 14 · Time unavailable","압구정로 165 샤넬 BTQ","노트북 5대 · 10kg · 다마스","Confirmed"],
+["April 10 · Time unavailable","남대문로 73 샤넬 BTQ","노트북 8대 · 16kg · 다마스","Confirmed"],
+["April 8 · Time unavailable","남대문로 42 헤리티지","랩탑 5대 · 10kg · 다마스","Confirmed"],
+["April 6 · Time unavailable","경남관광빌딩 앵커스","노트북 박스 · 1.5kg","Confirmed"],
+["March 27 · Time unavailable","남대문로 42 샤넬 BTQ","노트북 · 2kg","Confirmed"],
+["March 26 · Time unavailable","샤넬 레자뜰리에 서울","프린터 · 15kg · 다마스","Confirmed"],
+["March 20 · Time unavailable","갤러리아 명품관 EAST","태블릿 PC · 2kg","Cancelled"],
+["March 16 · 13:00 pickup","남대문로 42 샤넬 BTQ","노트북 · 2kg","Completed"]];
+
+var MON={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
+var DONE=["Completed","Confirmed"];
+var EXC=["Cancelled","Pre-registered","Late registration","Re-registered","Address corrected","Pickup changed"];
+var DEFAULT_YEAR=2026;
+var HEAD=["날짜(YYYY-MM-DD)","시간(HH:MM)","목적지","화물내용","무게(kg)","차량","응답시간(분)","상태","요청자","비고"];
+var rows=[],dataSource="샘플";
+
+function pad(n){return String(n).padStart(2,"0");}
+function build(y,m,day,time,label,dest,cargo,kg,veh,respMin,status,requester,note){
+  var hh=time?+String(time).split(":")[0]:9,mi=time?+String(time).split(":")[1]:0;
+  return {ts:new Date(y,m-1,day,hh,mi),ym:y+"-"+pad(m),dateISO:y+"-"+pad(m)+"-"+pad(day),
+    dateLabel:label,time:time,dest:dest,cargo:cargo,kg:kg,veh:veh||"오토바이",respMin:respMin,
+    status:status||"Confirmed",requester:requester||"",note:note||"",
+    key:(y+"-"+pad(m)+"-"+pad(day))+"|"+dest+"|"+cargo};
+}
+function parseLegacy(r){
+  var d=r[0],dest=r[1],cargo=r[2],resp=r[3];
+  var y=DEFAULT_YEAR,m=1,day=1,time=null;
+  var mm=d.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(mm){y=+mm[1];m=+mm[2];day=+mm[3];}
+  else{var nm=d.match(/^([A-Za-z]+)\s+(\d{1,2})/);if(nm){m=MON[nm[1].toLowerCase()]||1;day=+nm[2];}}
+  var t=d.match(/(\d{1,2}):(\d{2})/);if(t)time=pad(+t[1])+":"+t[2];
+  var kgm=cargo.match(/([\d.]+)\s*kg/i);var kg=kgm?parseFloat(kgm[1]):null;
+  var veh=/라보/.test(cargo)?"라보":(/다마스/.test(cargo)?"다마스":"오토바이");
+  var rm=resp.match(/^(\d+)\s*min/);
+  var respMin=rm?+rm[1]:(resp==="Immediate"?0:null);
+  return build(y,m,day,time,d,dest,cargo,kg,veh,respMin,(rm||resp==="Immediate")?"Completed":resp,"","");
+}
+
+/* ================= STORAGE ================= */
+/* [수정] localStorage를 쓸 수 없는 환경(미리보기·샌드박스·보안 정책)에서도
+   오류 없이 동작하도록 메모리 저장소로 자동 대체 */
+var store=(function(){
+  var mem={};
+  var memStore={getItem:function(k){return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null;},
+    setItem:function(k,v){mem[k]=String(v);},removeItem:function(k){delete mem[k];}};
+  try{
+    var ls=window.localStorage,t="__gogox_test__";
+    ls.setItem(t,"1");ls.removeItem(t);
+    return {getItem:function(k){try{return ls.getItem(k);}catch(e){return memStore.getItem(k);}},
+      setItem:function(k,v){try{ls.setItem(k,v);}catch(e){memStore.setItem(k,v);}},
+      removeItem:function(k){try{ls.removeItem(k);}catch(e){}memStore.removeItem(k);},persistent:true};
+  }catch(e){memStore.persistent=false;return memStore;}
+})();
+var LS="gogox_data_v2";
+function saveStore(){
+  try{store.setItem(LS,JSON.stringify({src:dataSource,rows:rows.map(function(r){
+    return [r.dateISO,r.time,r.dest,r.cargo,r.kg,r.veh,r.respMin,r.status,r.requester,r.note];})}));}catch(e){}
+}
+function loadStore(){
+  try{var o=JSON.parse(store.getItem(LS)||"null");
+    if(o&&o.rows&&o.rows.length){
+      rows=o.rows.map(function(a){var p=a[0].split("-");
+        return build(+p[0],+p[1],+p[2],a[1],a[0]+(a[1]?" "+a[1]:" · Time unavailable"),a[2],a[3],a[4],a[5],a[6],a[7],a[8],a[9]);});
+      dataSource=o.src||"업로드";return true;}
+  }catch(e){}
+  return false;
+}
+function loadSample(){rows=sample.map(parseLegacy);dataSource="샘플";}
+function readJson(k,def){try{var v=JSON.parse(store.getItem(k)||"null");return v==null?def:v;}catch(e){return def;}}
+
+/* ================= HELPERS ================= */
+function $(id){return document.getElementById(id);}
+function fmt(n,d){d=d===undefined?1:d;return isFinite(n)?(+n).toFixed(d).replace(/\.0$/,""):"—";}
+function findDest(v){for(var i=0;i<destinations.length;i++)if(destinations[i][0]===v)return destinations[i];return destinations[0];}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function log(msg,cls){
+  var el=$("log"),d=document.createElement("div");
+  d.innerHTML='<span style="color:var(--sub)">'+new Date().toLocaleTimeString("ko-KR")+'</span> '+(cls?'<span class="'+cls+'">'+msg+'</span>':msg);
+  el.insertBefore(d,el.firstChild);
+}
+function setSrc(){$("srcBadge").textContent="데이터: "+dataSource+" ("+rows.length+"건)";}
+function isSla(r){return r.respMin!==null&&r.respMin>SLA;}
+
+/* ================= EXPORT ================= */
+function hasXLSX(){return typeof XLSX!=="undefined";}
+function toAoA(list){
+  var a=[HEAD];
+  (list||rows).slice().sort(function(x,y){return y.ts-x.ts;}).forEach(function(r){
+    a.push([r.dateISO,r.time||"",r.dest,r.cargo,r.kg==null?"":r.kg,r.veh,r.respMin==null?"":r.respMin,r.status,r.requester,r.note]);});
+  return a;
+}
+function csvq(x){return '"'+String(x==null?"":x).replace(/"/g,'""')+'"';}
+function dl(name,txt,type){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},0);}
+function exportXlsx(){
+  if(!hasXLSX()){log("SheetJS 미로드 → CSV로 대체 저장","warn");exportCsv();return;}
+  var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(toAoA());
+  ws["!cols"]=[{wch:14},{wch:9},{wch:30},{wch:34},{wch:10},{wch:10},{wch:12},{wch:18},{wch:12},{wch:22}];
+  XLSX.utils.book_append_sheet(wb,ws,"Requests");
+  var st={};rows.forEach(function(r){st[r.status]=(st[r.status]||0)+1;});
+  var sm=[["항목","값"],["총 건수",rows.length],["SLA 기준(분)",SLA],["SLA 초과 건",rows.filter(isSla).length],
+    ["생성일시",new Date().toLocaleString("ko-KR")],["",""],["상태","건수"]];
+  Object.keys(st).sort().forEach(function(k){sm.push([k,st[k]]);});
+  var g=XLSX.utils.aoa_to_sheet(sm);g["!cols"]=[{wch:22},{wch:60}];
+  XLSX.utils.book_append_sheet(wb,g,"Summary");
+  var gd=XLSX.utils.aoa_to_sheet([["항목","값"],
+    ["출발지","세종대로 9길 41 퍼시픽타워 10층 샤넬 서비스데스크"],
+    ["요청 계정","임주영 / TDS / 010-2501-9258"],["퀵 담당","정구영 / 02-3708-2099"],
+    ["필수 열","날짜, 목적지"],
+    ["상태 값","Completed, Confirmed, Cancelled, Pre-registered, Late registration, Re-registered, Address corrected, Pickup changed"],
+    ["차량 값","오토바이, 다마스, 라보"],["중복 판정","날짜 + 목적지 + 화물내용"]]);
+  gd["!cols"]=[{wch:14},{wch:95}];
+  XLSX.utils.book_append_sheet(wb,gd,"Guide");
+  XLSX.writeFile(wb,"GOGOX_requests_"+new Date().toISOString().slice(0,10)+".xlsx");
+  log("엑셀 "+rows.length+"건 내보내기 완료 (3시트)","ok");
+}
+function downloadTemplate(){
+  var t=[HEAD,
+    ["2026-09-10","10:02","신세계면세점 명동점","케이블","1","오토바이","4","Completed","임주영","예시행 — 지우고 사용"],
+    ["2026-09-10","","샤넬 레자뜰리에 서울","27인치 모니터","8","다마스","","Confirmed","임주영","시간 모르면 비워두세요"]];
+  if(hasXLSX()){
+    var wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(t);
+    ws["!cols"]=[{wch:14},{wch:9},{wch:30},{wch:34},{wch:10},{wch:10},{wch:12},{wch:18},{wch:12},{wch:24}];
+    XLSX.utils.book_append_sheet(wb,ws,"Requests");XLSX.writeFile(wb,"GOGOX_입력양식.xlsx");
+  }else dl("GOGOX_입력양식.csv","﻿"+t.map(function(r){return r.map(csvq).join(",");}).join("\n"),"text/csv;charset=utf-8");
+  log("빈 입력 양식 다운로드","ok");
+}
+function exportCsv(){
+  var f=current();
+  dl("GOGOX_history.csv","﻿"+toAoA(f).map(function(r){return r.map(csvq).join(",");}).join("\n"),"text/csv;charset=utf-8");
+  log("CSV "+f.length+"건 내보내기 완료","ok");
+}
+
+/* ================= IMPORT ================= */
+var COLMAP={"날짜":"date","date":"date","일자":"date","시간":"time","time":"time",
+"목적지":"dest","destination":"dest","도착지":"dest","배송지":"dest",
+"화물내용":"cargo","화물":"cargo","cargo":"cargo","품목":"cargo",
+"무게":"kg","weight":"kg","중량":"kg","차량":"veh","vehicle":"veh","차종":"veh",
+"응답시간":"respMin","response":"respMin","응답":"respMin",
+"상태":"status","status":"status","요청자":"requester","requester":"requester",
+"비고":"note","note":"note","메모":"note"};
+function mapHeader(h){
+  var s=String(h||"").toLowerCase().replace(/\(.*?\)/g,"").replace(/\s/g,"").trim();
+  for(var k in COLMAP){if(s.indexOf(k)>-1)return COLMAP[k];}
+  return null;
+}
+function normalizeDate(v){
+  if(v instanceof Date)return {y:v.getFullYear(),m:v.getMonth()+1,d:v.getDate()};
+  if(typeof v==="number"&&v>20000&&v<60000){
+    var dt=new Date(Math.round((v-25569)*86400*1000));
+    return {y:dt.getUTCFullYear(),m:dt.getUTCMonth()+1,d:dt.getUTCDate()};}
+  var s=String(v||"").trim();
+  var a=s.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);if(a)return {y:+a[1],m:+a[2],d:+a[3]};
+  var b=s.match(/^(\d{1,2})[-./](\d{1,2})$/);if(b)return {y:DEFAULT_YEAR,m:+b[1],d:+b[2]};
+  var c=s.match(/^([A-Za-z]+)\s+(\d{1,2})/);
+  if(c&&MON[c[1].toLowerCase()])return {y:DEFAULT_YEAR,m:MON[c[1].toLowerCase()],d:+c[2]};
+  return null;
+}
+function normTime(v){
+  if(v instanceof Date)return pad(v.getHours())+":"+pad(v.getMinutes());
+  var m=String(v||"").match(/(\d{1,2}):(\d{2})/);return m?pad(+m[1])+":"+m[2]:null;
+}
+function ingest(aoa,fname){
+  if(!aoa||aoa.length<2){log("빈 파일입니다: "+esc(fname),"bad");return;}
+  var hi=-1;
+  for(var i=0;i<Math.min(aoa.length,10);i++){
+    var mp=(aoa[i]||[]).map(mapHeader).filter(Boolean);
+    if(mp.indexOf("dest")>-1&&mp.indexOf("date")>-1){hi=i;break;}
+  }
+  if(hi<0){log("헤더 인식 실패 — '날짜'와 '목적지' 열이 필요합니다: "+esc(fname),"bad");return;}
+  var cols=aoa[hi].map(mapHeader),added=[],err=0,skip=0;
+  for(var r=hi+1;r<aoa.length;r++){
+    var o={},row=aoa[r]||[],empty=true;
+    for(var c=0;c<row.length;c++){if(cols[c]&&row[c]!==""&&row[c]!=null){o[cols[c]]=row[c];empty=false;}}
+    if(empty)continue;
+    var d=normalizeDate(o.date);
+    if(!d||!o.dest){err++;log("· "+(r+1)+"행 건너뜀 (날짜 또는 목적지 없음)","warn");continue;}
+    var t=normTime(o.time);
+    var kg=(o.kg===undefined||o.kg==="")?null:parseFloat(String(o.kg).replace(/[^\d.]/g,""));
+    var rm=(o.respMin===undefined||o.respMin==="")?null:parseInt(String(o.respMin).replace(/[^\d]/g,""),10);
+    var veh=String(o.veh||"").trim()||((kg&&kg>=8)?"다마스":"오토바이");
+    added.push(build(d.y,d.m,d.d,t,d.y+"-"+pad(d.m)+"-"+pad(d.d)+(t?" "+t:" · Time unavailable"),
+      String(o.dest).trim(),String(o.cargo||"").trim(),(kg==null||isNaN(kg))?null:kg,veh,
+      (rm==null||isNaN(rm))?null:rm,String(o.status||"Confirmed").trim(),String(o.requester||""),String(o.note||"")));
+  }
+  if(document.querySelector('input[name="mode"]:checked').value==="replace")rows=added;
+  else{
+    var seen={};rows.forEach(function(x){seen[x.key]=1;});
+    added.forEach(function(x){if(seen[x.key])skip++;else{seen[x.key]=1;rows.push(x);}});
+  }
+  dataSource=fname;saveStore();refreshAll();
+  log("✔ "+esc(fname)+" — 유효 "+added.length+"행"+(skip?" · 중복제외 "+skip:"")+(err?" · 오류 "+err:"")+" → 총 "+rows.length+"건","ok");
+}
+function parseCsv(txt){
+  var out=[],row=[],cur="",q=false;
+  for(var i=0;i<txt.length;i++){
+    var ch=txt[i];
+    if(q){if(ch==='"'){if(txt[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+    else{if(ch==='"')q=true;else if(ch===","){row.push(cur);cur="";}
+      else if(ch==="\n"){row.push(cur);out.push(row);row=[];cur="";}else if(ch!=="\r")cur+=ch;}
+  }
+  if(cur!==""||row.length){row.push(cur);out.push(row);}
+  return out;
+}
+function readFile(f){
+  var ext=(f.name.split(".").pop()||"").toLowerCase(),fr=new FileReader();
+  fr.onload=function(e){
+    try{
+      if(ext==="csv"){var txt=e.target.result;if(txt.charCodeAt(0)===0xFEFF)txt=txt.slice(1);ingest(parseCsv(txt),f.name);}
+      else{
+        if(!hasXLSX()){log("엑셀 파서 로드 실패(사내망 차단 가능) — CSV로 저장해 올려주세요.","bad");return;}
+        var wb=XLSX.read(new Uint8Array(e.target.result),{type:"array",cellDates:true});
+        ingest(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""}),f.name);
+      }
+    }catch(err){log("파일 처리 실패: "+esc(err.message),"bad");}
+  };
+  if(ext==="csv")fr.readAsText(f,"UTF-8");else fr.readAsArrayBuffer(f);
+}
+var dz=$("drop"),fi=$("file");
+dz.addEventListener("click",function(){fi.click();});
+fi.addEventListener("change",function(e){var f=e.target.files[0];if(f)readFile(f);fi.value="";});
+["dragenter","dragover"].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();dz.classList.add("over");});});
+["dragleave","drop"].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();dz.classList.remove("over");});});
+dz.addEventListener("drop",function(e){
+  var fs=e.dataTransfer.files;
+  if(!fs||!fs.length){log("파일을 인식하지 못했습니다.","bad");return;}
+  for(var i=0;i<fs.length;i++)readFile(fs[i]);
+});
+window.addEventListener("dragover",function(e){e.preventDefault();});
+window.addEventListener("drop",function(e){e.preventDefault();});
+
+/* ================= TEAMS PASTE ================= */
+function parsePaste(){
+  var txt=$("paste").value.trim();
+  if(!txt){log("붙여넣은 내용이 없습니다.","warn");return;}
+  var blocks=txt.split(/(?=\s*1\.\s*보내시는분)/).filter(function(b){return /도착지주소/.test(b);});
+  if(!blocks.length){log("표준 형식(1~8번 항목)을 찾지 못했습니다.","bad");return;}
+  var now=new Date(),n=0;
+  blocks.forEach(function(b){
+    var addr=((b.match(/5\.\s*도착지주소\s*:\s*(.+)/)||[])[1]||"").trim();
+    if(!addr)return;
+    var cargoLine=((b.match(/7\.\s*신청화물종류및수량\s*:\s*(.+)/)||[])[1]||"").trim();
+    var wLine=((b.match(/8\.\s*신청화물무게\s*:\s*(.+)/)||[])[1]||"").trim();
+    var tLine=((b.match(/9\.\s*픽업희망시간\s*:\s*(.+)/)||[])[1]||"").trim();
+    var veh=/라보/.test(cargoLine)?"라보":(/다마스/.test(cargoLine)?"다마스":"오토바이");
+    var cargo=cargoLine.replace(/^(오토바이|다마스|라보)\s*,\s*/,"").trim();
+    var kg=parseFloat((wLine.match(/([\d.]+)/)||[])[1]);
+    var t=normTime(tLine),name=addr;
+    for(var i=1;i<destinations.length;i++){
+      if(destinations[i][1]&&addr.indexOf(destinations[i][1].slice(0,18))>-1){name=destinations[i][0];break;}}
+    var y=now.getFullYear(),m=now.getMonth()+1,d=now.getDate();
+    rows.push(build(y,m,d,t,y+"-"+pad(m)+"-"+pad(d)+(t?" "+t:" · Time unavailable"),
+      name,cargo,isNaN(kg)?null:kg,veh,null,"Pre-registered","임주영","Teams 붙여넣기"));
+    n++;
+  });
+  var seen={},uniq=[];
+  rows.forEach(function(r){if(!seen[r.key]){seen[r.key]=1;uniq.push(r);}});
+  var dupes=rows.length-uniq.length;rows=uniq;
+  dataSource="Teams 붙여넣기";saveStore();refreshAll();
+  log("⚡ Teams 메시지 "+n+"건 변환"+(dupes?" · 중복 "+dupes+"건 정리":"")+" → 총 "+rows.length+"건","ok");
+  $("paste").value="";
+}
+function resetData(){
+  var ok=true;
+  try{ok=confirm("샘플 데이터로 되돌립니다. 업로드한 내용은 삭제됩니다.");}catch(e){ok=true;}
+  if(!ok)return;
+  store.removeItem(LS);loadSample();refreshAll();log("샘플 데이터로 초기화","warn");
+}
+function addFromComposer(){
+  var sel=findDest($("dest").value),custom=sel[0]==="직접 입력";
+  var name=custom?($("addr").value||"직접 입력"):sel[0];
+  var now=new Date(),y=now.getFullYear(),m=now.getMonth()+1,d=now.getDate();
+  var t=pad(now.getHours())+":"+pad(now.getMinutes());
+  var kg=parseFloat(($("weight").value.match(/([\d.]+)/)||[])[1]);
+  rows.push(build(y,m,d,t,y+"-"+pad(m)+"-"+pad(d)+" "+t,name,
+    $("cargo").value+" x"+$("qty").value,isNaN(kg)?null:kg,$("vehicle").value,null,"Pre-registered","임주영","Composer"));
+  saveStore();refreshAll();log("＋ Composer 건을 이력에 추가","ok");
+}
+
+/* ================= RENDER ================= */
+function renderKpis(){
+  var total=rows.length||1;
+  var yms=rows.map(function(r){return r.ym;}).sort();
+  var latestYm=yms[yms.length-1]||"—";
+  var latestCnt=rows.filter(function(r){return r.ym===latestYm;}).length;
+  var done=rows.filter(function(r){return DONE.indexOf(r.status)>-1;}).length;
+  var exc=rows.filter(function(r){return EXC.indexOf(r.status)>-1;}).length;
+  var resps=rows.filter(function(r){return r.respMin!==null;}).map(function(r){return r.respMin;});
+  var avg=resps.length?resps.reduce(function(a,b){return a+b;},0)/resps.length:NaN;
+  var over=rows.filter(isSla).length;
+  var slaRate=resps.length?(resps.length-over)/resps.length*100:NaN;
+  var damas=rows.filter(function(r){return r.veh!=="오토바이";}).length;
+  var data=[
+    ["Total Requests",rows.length,"출처: "+esc(dataSource),"hero"],
+    ["Latest Month ("+latestYm+")",latestCnt,"최근 월 접수",""],
+    ["Completed / Confirmed",done,"완료율 "+fmt(done/total*100)+"%",""],
+    ["Exceptions",exc,"취소·재접수·주소정정 등",""],
+    ["Avg. Response",(resps.length?fmt(avg)+" min":"—"),"측정 "+resps.length+"건",""],
+    ["SLA "+SLA+"m 준수율",(resps.length?fmt(slaRate)+"%":"—"),"초과 "+over+"건 · 다마스 "+fmt(damas/total*100)+"%",over?"alert":""]];
+  $("kpis").innerHTML=data.map(function(x){
+    return '<div class="kpi '+x[3]+'"><p>'+x[0]+'</p><b>'+x[1]+'</b><small>'+x[2]+'</small></div>';}).join("");
+}
+function renderCurrent(){
+  if(!rows.length){$("current").innerHTML='<div class="box" style="grid-column:span 3"><p>데이터 없음</p><b style="font-size:15px">엑셀을 업로드하세요</b></div>';return;}
+  var r=rows.slice().sort(function(a,b){return b.ts-a.ts;})[0];
+  var items=[["Request",r.time||"—"],["Response",r.respMin!==null?"+"+r.respMin+"m":esc(r.status)],["Duration",r.respMin!==null?r.respMin+" min":"—"]];
+  $("current").innerHTML=items.map(function(x){return '<div class="box"><p>'+x[0]+'</p><b>'+x[1]+'</b></div>';}).join("")+
+    '<div class="box" style="grid-column:span 3"><p>'+esc(r.dateLabel)+'</p><b style="font-size:15px">'+esc(r.dest)+'</b>'+
+    '<em style="font-style:normal;font-size:11px;color:var(--sub);display:block;margin-top:4px">'+esc(r.cargo||"—")+' · '+esc(r.veh)+' · '+badge(r.status)+'</em></div>';
+}
+destinations.forEach(function(d){$("dest").add(new Option(d[0],d[0]));});
+$("dest").value="신세계면세점 명동점";
+var message="";
+function render(){
+  var sel=findDest($("dest").value),custom=sel[0]==="직접 입력";
+  $("customFields").style.display=custom?"block":"none";
+  var addr=custom?$("addr").value:sel[1],rc=custom?$("rcpt").value:sel[2],ph=custom?$("phone").value:sel[3];
+  var miss=[];if(!addr)miss.push("도착지");if(!rc)miss.push("수령인");if(!ph)miss.push("연락처");
+  if(!$("cargo").value)miss.push("화물");if(!$("weight").value)miss.push("무게");
+  $("valid").innerHTML=miss.length?'<span style="color:#fca5a5">⚠ 누락: '+miss.join(", ")+'</span>':'<span style="color:#86efac">✔ 접수 가능</span>';
+  ["addr","rcpt","phone"].forEach(function(k){var e=$(k);if(e)e.classList.toggle("err",custom&&!e.value);});
+  message="1. 보내시는분(성함, 부서, 전화번호): 임주영, TDS, 010-2501-9258\n"+
+"2. 퀵에 전달해야 되는 이름 번호: 정구영, 02-3708-2099\n"+
+"3. 사용목적: "+$("purpose").value+"번\n"+
+"4. 출발지주소: 세종대로 9길 41 퍼시픽 타워 10층 샤넬 서비스 데스크\n"+
+"5. 도착지주소: "+(addr||"[입력 필요]")+"\n"+
+"6. 받으시는분(성함, 전화번호): "+(rc||"[입력 필요]")+", "+(ph||"[입력 필요]")+"\n"+
+"7. 신청화물종류및수량: "+$("vehicle").value+", "+$("cargo").value+" "+$("qty").value+"개\n"+
+"8. 신청화물무게: "+$("weight").value+"\n"+
+"9. 픽업희망시간: "+$("pickup").value+"\n\n\n접수 부탁드립니다.";
+  $("msg").textContent=message;
+  $("destLabel").textContent=custom?"직접 입력":sel[0].slice(0,10);
+  var info=[["Sending Account","임주영","TDS · 010-2501-9258"],["Quick Contact","정구영","02-3708-2099"],
+    ["Recipient",rc||"—",ph||"—"],["Cargo",$("cargo").value+" × "+$("qty").value,$("weight").value],
+    ["Vehicle",$("vehicle").value,"픽업 "+$("pickup").value],["Destination",sel[0],addr?addr.slice(0,34)+"…":"—"]];
+  $("dinfo").innerHTML=info.map(function(x){
+    return '<div><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b><em>'+esc(x[2])+'</em></div>';}).join("");
+}
+/* [수정] 클립보드 API가 막힌 환경을 위한 대체 복사 방식 추가 */
+function copyMsg(){
+  function ok(){$("copyBtn").textContent="✔ Copied";setTimeout(function(){$("copyBtn").textContent="⧉ Copy";},1200);saveRecent();}
+  function fallback(){
+    try{var ta=document.createElement("textarea");ta.value=message;ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();}catch(e){}
+    ok();
+  }
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(message).then(ok,fallback);
+    else fallback();
+  }catch(e){fallback();}
+}
+function downloadTxt(){dl("quick_request.txt",message,"text/plain;charset=utf-8");}
+function saveRecent(){
+  var l=readJson("gogox_recent",[]);
+  if(!Array.isArray(l))l=[];
+  l.unshift({d:$("dest").value,c:$("cargo").value});
+  try{store.setItem("gogox_recent",JSON.stringify(l.slice(0,5)));}catch(e){}
+  renderRecent();
+}
+function renderRecent(){
+  var l=readJson("gogox_recent",[]);
+  if(!Array.isArray(l))l=[];
+  $("recent").innerHTML=l.length?"최근 생성: "+l.map(function(x){return "<b>"+esc(x.d)+"</b>("+esc(x.c)+")";}).join(" · "):"최근 생성 이력 없음";
+}
+function bars(el,pairs){
+  var max=1;pairs.forEach(function(p){if(p[1]>max)max=p[1];});
+  el.innerHTML=pairs.length?pairs.map(function(p){
+    return '<div class="bar-row"><span title="'+esc(p[0])+'" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(p[0])+
+    '</span><span class="bar"><i style="width:'+(p[1]/max*100)+'%"></i></span><b style="text-align:right">'+p[1]+'</b></div>';}).join("")
+    :'<p style="font-size:12px;color:var(--sub)">데이터 없음</p>';
+}
+function renderCharts(){
+  var c={};rows.forEach(function(r){c[r.dest]=(c[r.dest]||0)+1;});
+  bars($("chTop"),Object.keys(c).map(function(k){return [k,c[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,8));
+  var m={};rows.forEach(function(r){m[r.ym]=(m[r.ym]||0)+1;});
+  bars($("chMonth"),Object.keys(m).sort().map(function(k){return [k,m[k]];}));
+  var v={};rows.forEach(function(r){v[r.veh]=(v[r.veh]||0)+1;});
+  var w={"1kg 이하":0,"2–5kg":0,"6–15kg":0,"16kg 이상":0};
+  rows.forEach(function(r){var k=r.kg;if(k==null)return;
+    if(k<=1)w["1kg 이하"]++;else if(k<=5)w["2–5kg"]++;else if(k<=15)w["6–15kg"]++;else w["16kg 이상"]++;});
+  bars($("chVeh"),Object.keys(v).map(function(k){return [k,v[k]];}).concat(Object.keys(w).map(function(k){return [k,w[k]];})));
+}
+var sortKey="ts",sortDir=-1;
+function badge(s){
+  var cls=s==="Completed"?"b-ok":s==="Confirmed"?"b-info":s==="Cancelled"?"b-bad":"b-warn";
+  return '<span class="badge '+cls+'">'+esc(s)+'</span>';
+}
+function initFilters(){
+  var cm=$("fMonth").value,cs=$("fStat").value;
+  var ms=[];rows.forEach(function(r){if(ms.indexOf(r.ym)<0)ms.push(r.ym);});ms.sort();
+  $("fMonth").innerHTML='<option value="">전체 기간</option>'+ms.map(function(m){return "<option>"+m+"</option>";}).join("");
+  var st=[];rows.forEach(function(r){if(st.indexOf(r.status)<0)st.push(r.status);});st.sort();
+  $("fStat").innerHTML='<option value="">전체 상태</option>'+st.map(function(s){return "<option>"+esc(s)+"</option>";}).join("");
+  if(ms.indexOf(cm)>-1)$("fMonth").value=cm;
+  if(st.indexOf(cs)>-1)$("fStat").value=cs;
+}
+function sortBy(k){sortDir=(sortKey===k)?-sortDir:1;sortKey=k;renderHistory();}
+function resetFilters(){$("q").value="";$("fMonth").value="";$("fVeh").value="";$("fStat").value="";$("slaOnly").checked=false;renderHistory();}
+function current(){
+  var q=$("q").value.toLowerCase();
+  return rows.filter(function(r){
+    return (!q||(r.dateLabel+" "+r.dest+" "+r.cargo+" "+r.status+" "+r.note).toLowerCase().indexOf(q)>-1)
+      &&(!$("fMonth").value||r.ym===$("fMonth").value)
+      &&(!$("fVeh").value||r.veh===$("fVeh").value)
+      &&(!$("fStat").value||r.status===$("fStat").value)
+      &&(!$("slaOnly").checked||isSla(r));})
+    .sort(function(a,b){var A=a[sortKey],B=b[sortKey];
+      if(A==null)return 1;if(B==null)return -1;return (A>B?1:A<B?-1:0)*sortDir;});
+}
+/* [수정] Reuse 버튼: 따옴표·특수문자가 들어간 값에서도 깨지지 않도록 인덱스 방식으로 변경 */
+var viewRows=[];
+function renderHistory(){
+  var f=current();viewRows=f;
+  $("histCount").textContent=f.length+" / "+rows.length+"건 · 출처 "+dataSource+" · 붉은 행 = SLA "+SLA+"분 초과";
+  $("tbody").innerHTML=f.length?f.map(function(r,i){
+    return '<tr class="'+(isSla(r)?"sla":"")+'"><td style="font-weight:700;white-space:nowrap">'+esc(r.dateLabel)+'</td>'+
+    '<td>'+esc(r.dest)+'</td><td>'+esc(r.cargo||"—")+'</td><td>'+(r.kg?r.kg+"kg":"—")+'</td><td>'+esc(r.veh)+'</td>'+
+    '<td'+(isSla(r)?' style="color:#b91c1c;font-weight:800"':'')+'>'+(r.respMin!==null?r.respMin+" min":"—")+'</td>'+
+    '<td>'+badge(r.status)+'</td><td style="color:var(--sub)">'+esc(r.note||"")+'</td>'+
+    '<td><button class="btn" style="padding:4px 9px" onclick="reuseRow('+i+')">↺</button></td></tr>';
+  }).join(""):'<tr><td colspan="9" style="padding:22px;text-align:center;color:var(--sub)">표시할 데이터가 없습니다.</td></tr>';
+}
+function reuseRow(i){
+  var r=viewRows[i];if(!r)return;
+  reuse(r.dest,(r.cargo||"").split(" · ")[0],(r.kg||1)+"kg",r.veh);
+}
+function reuse(dest,cargo,w,veh){
+  var hit=false;for(var i=0;i<destinations.length;i++)if(destinations[i][0]===dest)hit=true;
+  $("dest").value=hit?dest:"직접 입력";render();
+  if(!hit)$("addr").value=dest;
+  $("cargo").value=cargo;$("weight").value=w;$("vehicle").value=veh;
+  render();window.scrollTo({top:$("composerGrid").offsetTop-120,behavior:"smooth"});
+}
+function toggleHist(){var b=$("histBody"),on=b.style.display!=="none";b.style.display=on?"none":"block";$("histBtn").textContent=on?"▼":"▲";}
+function refreshAll(){renderKpis();renderCurrent();initFilters();renderHistory();renderCharts();setSrc();}
+
+/* ================= ANIMATION ================= */
+var path=$("route"),rider=$("rider"),len=0,dist=0,playing=true,last=performance.now(),animStarted=false;
+function step(now){
+  var dt=(now-last)/1000;last=now;
+  if(dt>0.5)dt=0.016;
+  if(playing&&len){
+    dist=(dist+(+$("speed").value)*dt)%len;
+    var p=path.getPointAtLength(dist),p2=path.getPointAtLength(Math.min(dist+2,len));
+    rider.setAttribute("transform","translate("+p.x+","+(p.y-14)+") rotate("+(Math.atan2(p2.y-p.y,p2.x-p.x)*180/Math.PI)+")");
+    $("prog").style.width=(dist/len*100)+"%";
+  }
+  requestAnimationFrame(step);
+}
+function startAnim(){
+  if(animStarted)return;animStarted=true;
+  try{len=path.getTotalLength();}catch(e){len=0;}
+  last=performance.now();requestAnimationFrame(step);
+}
+function togglePlay(){playing=!playing;$("playBtn").textContent=playing?"⏸":"▶";$("mapbox").classList.toggle("paused",!playing);}
+var night=false;
+function setNight(v){
+  night=v;
+  $("scene").classList.toggle("night",night);
+  $("mapbox").classList.toggle("nightbox",night);
+  $("nightBtn").textContent=night?"☀ 주간":"🌙 야경";
+  $("ovTitle").textContent=night?"Seoul Night Skyline":"Virtual delivery route";
+  $("ovSub").textContent=night?"남산타워 · 63빌딩 · 롯데월드타워 · 달빛무지개분수":"Pacific Tower → 한강 → 목적지";
+}
+function toggleNight(){setNight(!night);}
+function toggleTheme(){var h=document.documentElement;h.dataset.theme=h.dataset.theme==="dark"?"light":"dark";}
+function sync(){var b=$("syncBtn");b.textContent="⟳ …";
+  setTimeout(function(){refreshAll();b.textContent="✔ 완료";setTimeout(function(){b.textContent="⟳ Refresh";},900);},400);}
+document.addEventListener("keydown",function(e){
+  if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT"||e.target.tagName==="TEXTAREA")return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==="/"){e.preventDefault();$("q").focus();}
+  var k=(e.key||"").toLowerCase();
+  if(k==="c")copyMsg();
+  if(k==="e")exportXlsx();
+  if(k==="n")toggleNight();});
+
+/* ================= BOOT ================= */
+/* [수정] 각 단계를 독립적으로 실행 — 한 곳에서 오류가 나도 나머지는 계속 동작 */
+function safe(name,fn){
+  try{fn();}catch(e){
+    if(window.console)console.error("["+name+"]",e);
+    try{log("초기화 오류("+name+"): "+esc(e&&e.message),"bad");}catch(_){}
+  }
+}
+safe("scene",buildScene);
+safe("data",function(){if(!loadStore())loadSample();});
+safe("refresh",refreshAll);
+safe("composer",render);
+safe("recent",renderRecent);
+safe("night",function(){var hr=new Date().getHours();setNight(hr>=18||hr<6);});
+if(dataSource!=="샘플")log("저장된 업로드 데이터 "+rows.length+"건 복원됨","ok");
+if(!store.persistent)log("이 화면에서는 브라우저 저장소를 쓸 수 없어 임시 저장만 됩니다 — 작업 후 엑셀로 백업하세요.","warn");
+function afterLoad(){
+  safe("anim",startAnim);
+  if(!hasXLSX())log("엑셀 라이브러리(CDN) 로드 실패 — CSV 모드로 동작합니다.","warn");
+}
+if(document.readyState==="complete")afterLoad();
+else window.addEventListener("load",afterLoad);
+</script>
+</body>
+</html>
